@@ -858,10 +858,10 @@ def monthly_report(year: int, month: int):
         payments = [dict(r) for r in conn.execute("SELECT * FROM payments WHERE substr(payment_date,1,7)=?", (prefix,))]
         expenses = [dict(r) for r in conn.execute("SELECT * FROM expenses WHERE substr(expense_date,1,7)=?", (prefix,))]
         salary = conn.execute(
-            "SELECT COALESCE(SUM(amount),0) amount FROM driver_monthly_salaries WHERE year=? AND month=?",
+            "SELECT SUM(amount) amount FROM driver_monthly_salaries WHERE year=? AND month=?",
             (year, month),
         ).fetchone()
-        if not salary or not salary[0]:
+        if salary is None or salary[0] is None:
             salary = conn.execute("SELECT amount FROM monthly_salaries WHERE year=? AND month=?", (year, month)).fetchone()
     return {
         "year": year,
