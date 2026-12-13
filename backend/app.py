@@ -789,8 +789,16 @@ def update_expense(expense_id: int, item: ExpenseIn):
     return {"id": expense_id, **item.model_dump(mode="json")}
 
 
+def validate_accounting_period(year: int, month: int | None = None):
+    if not 2020 <= year <= 2100:
+        raise HTTPException(422, "El año debe estar entre 2020 y 2100")
+    if month is not None and not 1 <= month <= 12:
+        raise HTTPException(422, "El mes debe estar entre 1 y 12")
+
+
 @app.get("/api/salaries/{year}")
 def salaries(year: int):
+    validate_accounting_period(year)
     with db() as conn:
         return [dict(r) for r in conn.execute(
             "SELECT year, month, amount FROM monthly_salaries WHERE year=? ORDER BY month",
@@ -800,8 +808,7 @@ def salaries(year: int):
 
 @app.put("/api/salaries/{year}/{month}")
 def save_salary(year: int, month: int, item: SalaryIn):
-    if month < 1 or month > 12:
-        raise HTTPException(422, "El mes debe estar entre 1 y 12")
+    validate_accounting_period(year, month)
     with db() as conn:
         conn.execute(
             "INSERT INTO monthly_salaries(year,month,amount) VALUES(?,?,?) "
@@ -813,6 +820,7 @@ def save_salary(year: int, month: int, item: SalaryIn):
 
 @app.get("/api/driver-salaries/{year}")
 def driver_salaries(year: int):
+    validate_accounting_period(year)
     with db() as conn:
         legacy = [dict(r) for r in conn.execute(
             "SELECT year, month, amount FROM monthly_salaries WHERE year=? ORDER BY month", (year,)
@@ -827,8 +835,7 @@ def driver_salaries(year: int):
 
 @app.put("/api/driver-salaries/{year}/{driver_id}/{month}")
 def save_driver_salary(year: int, driver_id: int, month: int, item: DriverSalaryIn):
-    if month < 1 or month > 12:
-        raise HTTPException(422, "El mes debe estar entre 1 y 12")
+    validate_accounting_period(year, month)
     with db() as conn:
         if not conn.execute("SELECT 1 FROM drivers WHERE id=?", (driver_id,)).fetchone():
             raise HTTPException(404, "El conductor no existe")
@@ -842,8 +849,7 @@ def save_driver_salary(year: int, driver_id: int, month: int, item: DriverSalary
 
 @app.get("/api/reports/{year}/{month}")
 def monthly_report(year: int, month: int):
-    if month < 1 or month > 12:
-        raise HTTPException(422, "El mes debe estar entre 1 y 12")
+    validate_accounting_period(year, month)
     prefix = f"{year:04d}-{month:02d}"
     with db() as conn:
         trips = [dict(r) for r in conn.execute(
