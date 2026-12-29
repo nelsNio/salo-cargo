@@ -1,0 +1,133 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'"><title>SaloCargo · Conductor</title>
+<style>
+:root{--navy:#11364d;--ink:#173446;--sub:#49616d;--teal:#086d62;--soft:#e7f3f0;--line:#dce7eb;--paper:#f2f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #efbc49;outline-offset:2px}
+.mock{background:#f7e9c6;color:#65480c;font-size:10px;letter-spacing:.15em;text-align:center;font-weight:800;padding:9px}
+header{background:var(--navy);color:white;display:flex;align-items:center;justify-content:space-between;padding:13px 18px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:760;font-size:19px}.logo strong{color:#a1e2cf}.logo .ic{width:27px;height:27px}
+.role{font-weight:650;font-size:11px;border:1px solid #62869b;border-radius:20px;padding:5px 9px;color:#eef9ff}
+main{max-width:480px;margin:auto;padding:19px 18px 21px}.page[hidden]{display:none!important}
+.step{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--teal);margin:0 0 6px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.04em;margin:0 0 8px}h2{font-size:17px;letter-spacing:-.02em;margin:0 0 8px}
+p{line-height:1.5;margin:0;color:var(--sub)}.sub{margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}
+.hero{background:#e6f2f5;border-color:#c7dee5;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.hero b,.row b{display:block;font-size:15px}
+.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.iconbox{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--soft);color:var(--teal);flex:none}.hero .iconbox{background:var(--navy);color:white}
+.badge{font-size:10px;white-space:nowrap;border-radius:20px;padding:5px 8px;font-weight:800;color:#075d54;background:var(--soft)}.hero .badge{margin-left:auto}.badge.pending{background:#fff0ca;color:#754a00}
+.vehicle{display:flex;align-items:center;gap:10px;padding:15px 12px;border:2px solid #168272;border-radius:14px;background:white;margin-bottom:14px;color:var(--ink)}
+.vehicle input{margin-left:auto;width:19px;height:19px;accent-color:#086d62}.vehicle b{font-size:17px}
+.primary{display:block;width:100%;min-height:47px;background:var(--teal);color:white;padding:11px;text-align:center;border:0;border-radius:10px;font-weight:750;font-size:15px}
+.primary:hover{background:#075d54}.hint{font-size:12px;margin-top:12px;color:var(--sub)}
+.link{min-height:31px;background:none;border:0;color:var(--teal);font-weight:750;padding:0;text-align:left}.link:hover{text-decoration:underline}
+.actions{display:grid;gap:8px;margin-bottom:14px}.row{display:flex;align-items:center;gap:11px;text-align:left;width:100%;color:var(--ink);min-height:59px}
+.row small,.hero small{color:var(--sub)}.arrow{margin-left:auto;color:#24706a;font-weight:850}.featured{background:#e7f3f0;border-color:#bfddd6}.featured .iconbox{background:#cde8e1}
+.section-head{display:flex;justify-content:space-between;align-items:baseline}
+.trip{display:flex;align-items:center;justify-content:space-between;gap:10px}.trip b{display:block}.trip small{color:var(--sub);font-size:12px}
+.meta{color:var(--sub);font-size:11px;padding:10px 13px;background:#e6f2f5;border:1px solid #c7dee5;border-radius:10px;margin-bottom:12px;font-weight:650}
+form{display:grid;gap:9px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}label.field{display:grid;gap:4px;font-size:12px;font-weight:750}
+select,input:not([type=radio]){min-width:0;width:100%;border:1px solid #cadce2;border-radius:9px;background:white;padding:8px 9px;min-height:37px;color:var(--ink);font-size:16px}
+.upload{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px dashed #87aaa7;border-radius:10px;background:#edf7f4;padding:8px 9px;color:#185e55}.upload b{display:block}.upload small{color:#3d6760}
+.form-note{font-size:12px;background:#fff2d2;border-radius:8px;padding:8px 9px;color:#684c15}
+.status-box{border-color:#bcded4;background:var(--soft);margin:15px 0}.status-box b{display:block;margin-bottom:4px}
+.cash-card{background:#fff;border:1px solid #bfded6;border-radius:14px;padding:12px 13px;margin:0 0 14px}
+.cash-eyebrow{font-size:10px;font-weight:800;letter-spacing:.105em;color:var(--teal);margin-bottom:3px}
+.cash-top{display:grid;grid-template-columns:1fr auto;align-items:start;gap:8px}
+.cash-top h2{margin:0 0 3px}
+.cash-scope{font-size:11px;margin-bottom:4px}
+.cash-card select{min-height:34px;font-size:12px;padding:6px;color:#145b53;background:#eff8f5;border-color:#b6d6cd;width:auto;max-width:110px;font-weight:750}
+.cash-result{display:block;margin:4px 0 9px;font-size:30px;font-weight:820;letter-spacing:-.04em;color:#086d62;line-height:1.1}
+.cash-result.negative{color:#974332}
+.cash-components{margin:0 0 6px;border-top:1px solid #e3eeeb}
+.cash-components div,.cash-pending{display:flex;justify-content:space-between;gap:8px;padding-top:6px;font-size:12px;color:var(--sub)}
+.cash-components dd{margin:0;color:var(--ink);font-weight:750}
+.cash-pending{border-top:1px dashed #e6d6b4;font-size:11px;color:#75531a}
+.cash-pending[hidden]{display:none}
+</style></head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="truck" viewBox="0 0 24 24"><path d="M2 5h12v12H2zM14 9h4l4 4v4h-8M18 9v4h4"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="map" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10"/></symbol><symbol id="receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8M8 16h4"/></symbol><symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></symbol></svg>
+<div class="mock">PROTOTIPO · DATOS FICTICIOS</div>
+<header><div class="logo"><svg class="ic"><use href="#truck"/></svg><span>Salo<strong>Cargo</strong></span></div><span class="role">Conductor</span></header>
+<main>
+<section data-page="vehicle" class="page">
+<div class="step">01 / VEHÍCULO</div><h1>¿En qué carro vas?</h1><p class="sub">Hola, Conductor de prueba. Selecciona un vehículo autorizado para ver tus viajes y reportar gastos.</p>
+<h2>Vehículo autorizado</h2>
+<label class="vehicle"><span class="iconbox"><svg class="ic"><use href="#truck"/></svg></span><span><b>Vehículo 1</b><br><small>Asignado a Conductor de prueba</small></span><input type="radio" name="vehiculo" aria-label="Vehículo 1" checked></label>
+<button class="primary" data-go="home">Entrar a Vehículo 1 →</button>
+<p class="hint">Si solo tienes un vehículo, la próxima vez puedes entrar directo.</p>
+</section>
+<section data-page="home" class="page" hidden>
+<div class="step">02 / MI OPERACIÓN</div><h1>Hola, Conductor de prueba</h1><p class="sub">Tus viajes, gastos y comprobantes en un solo lugar.</p>
+<div class="card hero"><span class="iconbox"><svg class="ic"><use href="#truck"/></svg></span><span><b>Vehículo 1</b><small>Vehículo seleccionado</small></span><span class="badge">Activo</span></div>
+<section class="cash-card" aria-labelledby="cashTitle">
+  <div class="cash-eyebrow">CAJA DEL VEHÍCULO</div>
+  <div class="cash-top"><div><h2 id="cashTitle">Caja después de gastos</h2><p class="cash-scope">Tus viajes en Vehículo 1</p></div>
+    <select id="cashMonth" aria-label="Mes de caja"><option value="2027-10">Oct. 2027</option><option value="2027-11">Nov. 2027</option><option value="2027-12">Dic. 2027</option></select></div>
+  <output class="cash-result" id="cashTotal" aria-live="polite"></output>
+  <dl class="cash-components"><div><dt>Cobros recibidos</dt><dd id="cashReceived"></dd></div><div><dt>Gastos aprobados</dt><dd id="cashExpenses"></dd></div></dl>
+  <div class="cash-pending" id="cashPendingRow"><span>En revisión · no resta todavía</span><b id="cashPending"></b></div>
+  <p id="cashEmpty" class="hint" hidden>Sin movimientos en este mes.</p>
+</section><h2>¿Qué necesitas hacer?</h2>
+<div class="actions">
+<button class="card row featured" data-go="expense"><span class="iconbox"><svg class="ic"><use href="#receipt"/></svg></span><span><b>Reportar gasto</b><small>Combustible, peajes y más</small></span><span class="arrow">→</span></button>
+<button class="card row" data-go="trips"><span class="iconbox"><svg class="ic"><use href="#map"/></svg></span><span><b>Mis viajes</b><small>Consulta tus viajes asignados</small></span><span class="arrow">→</span></button>
+<button class="card row" data-go="receipts"><span class="iconbox"><svg class="ic"><use href="#camera"/></svg></span><span><b>Mis comprobantes</b><small>Consulta qué está pendiente de revisión</small></span><span class="arrow">→</span></button>
+</div>
+<div class="section-head"><h2>Viaje reciente</h2><button class="link" data-go="trips">Ver viajes →</button></div>
+<div class="card trip"><span><b>Duitama → Bogotá</b><small>DEMO-024 · 4 oct. 2027</small></span><span class="badge">En curso</span></div>
+</section>
+<section data-page="expense" class="page" hidden>
+<button class="link" data-go="home">‹ Volver a mi operación</button>
+<div class="step">03 / NUEVO GASTO</div><h1>Reportar gasto</h1>
+<div class="meta">Conductor de prueba · Vehículo 1</div>
+<form id="expense">
+<label class="field">Viaje<select name="trip"><option>DEMO-024 · Duitama → Bogotá</option></select></label>
+<div class="pair"><label class="field">Categoría<select name="category"><option>Peajes</option><option>ACPM</option><option>Parqueo</option></select></label><label class="field">Valor (COP)<input name="amount" type="text" inputmode="numeric" required placeholder="Ej. 38.500"></label></div>
+<label class="field">Descripción<input name="description" required placeholder="Ej. Peaje del viaje"></label>
+<button type="button" id="addDemoReceipt" class="upload"><svg class="ic"><use href="#camera"/></svg><span><b>Adjuntar comprobante</b><small>Foto o archivo</small></span></button>
+<div class="form-note">El gasto queda pendiente hasta que administración lo revise.</div>
+<button type="submit" class="primary">Enviar a revisión →</button>
+</form>
+</section>
+<section data-page="trips" class="page" hidden><button class="link" data-go="home">‹ Volver a mi operación</button><h1>Mis viajes</h1><p class="sub">Vehículo 1 · Conductor de prueba</p><div class="card trip"><span><b>Duitama → Bogotá</b><small>DEMO-024 · 4 oct. 2027</small></span><span class="badge">En curso</span></div></section>
+<section data-page="receipts" class="page" hidden><button class="link" data-go="home">‹ Volver a mi operación</button><h1>Mis comprobantes</h1><p class="sub" id="receiptStatus">Todavía no hay comprobantes de prueba.</p></section>
+<section data-page="sent" class="page" hidden><div class="step">REGISTRO DE PRUEBA</div><h1>Gasto recibido</h1><div class="card status-box"><b>Pendiente de revisión</b><p>Administración revisará el gasto antes de sumarlo a caja.</p></div><button class="primary" data-go="receipts">Ver mis comprobantes →</button></section>
+</main>
+<script>
+function show(name){document.querySelectorAll('[data-page]').forEach(p=>p.hidden=p.dataset.page!==name);window.scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+let attached=false;
+document.querySelector('#addDemoReceipt').onclick=()=>{attached=true;document.querySelector('#addDemoReceipt b').textContent='Foto adjunta · peaje-demo.jpg';document.querySelector('#addDemoReceipt small').textContent='Comprobante ficticio';};
+document.querySelector('#expense').onsubmit=e=>{e.preventDefault();if(!attached){document.querySelector('#addDemoReceipt').focus();return;}document.querySelector('#receiptStatus').textContent='Peaje · Pendiente de revisión';show('sent')};
+</script><script>// Datos ficticios del prototipo, no se consulta ninguna API.
+const demoCash = {
+ '2027-10': [
+  {driver:'demo-driver',vehicle:'demo-1',kind:'receipt',amount:1260000,posted:true},
+  {driver:'demo-driver',vehicle:'demo-1',kind:'expense',amount:376500,posted:true},
+  {driver:'demo-driver',vehicle:'demo-1',kind:'expense',amount:38500,posted:false},
+  {driver:'demo-other',vehicle:'demo-1',kind:'receipt',amount:500000,posted:true},
+  {driver:'demo-driver',vehicle:'demo-2',kind:'receipt',amount:220000,posted:true}
+ ],
+ '2027-11': [
+  {driver:'demo-driver',vehicle:'demo-1',kind:'receipt',amount:650000,posted:true},
+  {driver:'demo-driver',vehicle:'demo-1',kind:'expense',amount:120000,posted:true}
+ ],
+ '2027-12': []
+};
+const cashMonth=document.querySelector('#cashMonth');
+const formatCop=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
+function renderDriverCash() {
+ const visible=demoCash[cashMonth.value].filter(m=>m.driver==='demo-driver'&&m.vehicle==='demo-1');
+ const sum=(kind,posted)=>visible.filter(m=>m.kind===kind&&m.posted===posted).reduce((s,m)=>s+m.amount,0);
+ const receipts=sum('receipt',true), expenses=sum('expense',true), pending=sum('expense',false);
+ for(const [id,amount] of Object.entries({cashReceived:receipts,cashExpenses:expenses,cashTotal:receipts-expenses,cashPending:pending})) {
+  document.getElementById(id).textContent=formatCop(amount);
+ }
+ document.getElementById('cashEmpty').hidden=visible.length>0;
+ document.getElementById('cashPendingRow').hidden=pending===0;
+ document.getElementById('cashTotal').classList.toggle('negative',receipts<expenses);
+}
+cashMonth.addEventListener('change',renderDriverCash);
+renderDriverCash();
+</script></body></html>
