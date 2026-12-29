@@ -188,8 +188,24 @@ def init_db():
         conn.executescript(schema)
         ensure_trip_status_column(conn)
         ensure_collection_closed_column(conn)
-        migrate_state_to_tables(conn)
-        backfill_trip_expenses(conn)
+        # Add only pilot tables; do not replay legacy snapshots/backfills on startup.
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS driver_accounts (
+                driver_id INTEGER PRIMARY KEY REFERENCES drivers(id),
+                username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS driver_vehicles (
+                driver_id INTEGER NOT NULL REFERENCES drivers(id), vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+                PRIMARY KEY(driver_id,vehicle_id)
+            );
+            CREATE TABLE IF NOT EXISTS driver_submissions (
+                id TEXT PRIMARY KEY, driver_id INTEGER NOT NULL REFERENCES drivers(id), vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+                trip_id TEXT NOT NULL REFERENCES trips(id), expense_date TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL,
+                amount REAL NOT NULL CHECK(amount>0), paid_by TEXT NOT NULL, notes TEXT NOT NULL, image_data TEXT,
+                created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pendiente' CHECK(status IN ('Pendiente','Aprobado','Rechazado')),
+                review_note TEXT NOT NULL DEFAULT '', expense_id INTEGER UNIQUE REFERENCES expenses(id)
+            );
+        """)
 
 
 def ensure_trip_status_column(conn):
@@ -445,9 +461,19 @@ def review_frontend_config():
     return FileResponse(FRONTEND_CONFIG, media_type="application/javascript")
 
 
+@app.get("/admin/driver-admin.js", include_in_schema=False)
+def driver_admin_js():
+    return FileResponse(BASE_DIR.parent / "driver-admin.js", media_type="application/javascript")
+
+
 @app.get("/admin/{path:path}", include_in_schema=False)
 def admin_frontend(path: str = ""):
     return FileResponse(FRONTEND_INDEX)
+
+
+@app.get("/review/driver-admin.js", include_in_schema=False)
+def review_logout_js():
+    return FileResponse(BASE_DIR.parent / "driver-admin.js", media_type="application/javascript")
 
 
 @app.get("/review/{path:path}", include_in_schema=False)
@@ -471,21 +497,7 @@ def get_state():
 
 @app.put("/api/state")
 def put_state(payload: dict):
-    serialized = json.dumps(payload, ensure_ascii=False)
-    with db() as conn:
-        conn.execute(
-            "INSERT INTO app_state(id,payload) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
-            (serialized,),
-        )
-        # The transitional frontend sends a complete snapshot. Keep the
-        # normalized tables synchronized until the UI calls each endpoint
-        # directly.
-        conn.execute("DELETE FROM expenses")
-        conn.execute("DELETE FROM payments")
-        conn.execute("DELETE FROM trips")
-        migrate_state_to_tables(conn)
-        backfill_trip_expenses(conn)
-    return {"ok": True, "trips": len(payload.get("trips", [])), "payments": len(payload.get("payments", [])), "expenses": len(payload.get("expenses", []))}
+    raise HTTPException(410, "La sincronización por sobrescritura está deshabilitada")
 
 
 @app.get("/api/inbox")
@@ -645,6 +657,40 @@ def trips():
         return [dict(r) for r in rows]
 
 
+class TripBundleExpense(BaseModel):
+    category: str
+    description: str
+    amount: float = Field(gt=0)
+    paid_by: str = ""
+
+class TripBundlePayment(BaseModel):
+    payment_type: str
+    amount: float = Field(gt=0)
+
+class TripBundle(BaseModel):
+    trip: TripIn
+    payments: list[TripBundlePayment] = []
+    expenses: list[TripBundleExpense] = []
+
+@app.post("/api/trips/bundle", status_code=201)
+def create_trip_bundle(item: TripBundle):
+    t = item.trip
+    if t.operational_status not in ("Activo","Anulado") or any(x.payment_type not in ("Anticipo","Saldo") for x in item.payments):
+        raise HTTPException(422,"Movimiento inválido")
+    if abs(t.trip_expenses-sum(x.amount for x in item.expenses))>0.01:
+        raise HTTPException(422,"Los gastos no cuadran")
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM trips WHERE id=?",(t.id,)).fetchone():
+            raise HTTPException(409,"Ya existe el viaje; consulta su historial antes de repetir")
+        conn.execute("""INSERT INTO trips(id,trip_date,origin,destination,client,driver_id,vehicle_id,freight,trip_expenses,notes,operational_status,collection_closed) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                     (t.id,t.trip_date.isoformat(),t.origin,t.destination,t.client,t.driver_id,t.vehicle_id,t.freight,t.trip_expenses,t.notes,t.operational_status,bool(t.collection_closed)))
+        for x in item.payments:
+            conn.execute("INSERT INTO payments(payment_date,trip_id,payment_type,amount,account,notes) VALUES(?,?,?,?,?,?)",(t.trip_date.isoformat(),t.id,x.payment_type,x.amount,"Por confirmar","Desde registro del viaje"))
+        for x in item.expenses:
+            conn.execute("INSERT INTO expenses(expense_date,trip_id,category,description,amount,paid_by,status,notes) VALUES(?,?,?,?,?,?,?,?)",(t.trip_date.isoformat(),t.id,x.category,x.description,x.amount,x.paid_by,"Registrado","Desde registro del viaje"))
+    return {"id":t.id}
+
+
 @app.post("/api/trips", status_code=201)
 def create_trip(item: TripIn):
     if item.operational_status not in ("Activo", "Anulado"):
@@ -670,9 +716,15 @@ def update_trip(trip_id: str, item: TripIn):
     if item.operational_status not in ("Activo", "Anulado"):
         raise HTTPException(422, "operational_status debe ser Activo o Anulado")
     with db() as conn:
-        current = conn.execute("SELECT collection_closed FROM trips WHERE id=?", (trip_id,)).fetchone()
+        if not conn.postgres:
+            conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute("SELECT collection_closed,trip_expenses,driver_id,vehicle_id FROM trips WHERE id=?" + (" FOR UPDATE" if conn.postgres else ""), (trip_id,)).fetchone()
         if not current:
             raise HTTPException(404, "El viaje no existe")
+        if conn.execute("SELECT 1 FROM driver_submissions WHERE trip_id=?", (trip_id,)).fetchone():
+            if (item.driver_id, item.vehicle_id) != (current["driver_id"],current["vehicle_id"]):
+                raise HTTPException(409, "El viaje tiene comprobantes; conserva su asignación")
+            item.trip_expenses = current["trip_expenses"]
         collection_closed = item.collection_closed if item.collection_closed is not None else current["collection_closed"]
         cur = conn.execute(
             """UPDATE trips SET trip_date=?, origin=?, destination=?, client=?, driver_id=?,
@@ -711,6 +763,8 @@ def delete_trip(trip_id: str):
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trips WHERE id=?", (trip_id,)).fetchone():
             raise HTTPException(404, "El viaje no existe")
+        if conn.execute("SELECT 1 FROM driver_submissions WHERE trip_id=?", (trip_id,)).fetchone():
+            raise HTTPException(409, "El viaje tiene comprobantes; conserva su historial")
         # El viaje es el registro padre: elimina primero sus movimientos
         # asociados para no dejar pagos ni gastos huérfanos.
         payments_deleted = conn.execute("DELETE FROM payments WHERE trip_id=?", (trip_id,)).rowcount
@@ -760,7 +814,7 @@ def update_payment(payment_id: int, item: PaymentIn):
 @app.get("/api/expenses")
 def expenses():
     with db() as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM expenses ORDER BY expense_date DESC, id DESC")]
+        return [dict(r) for r in conn.execute("SELECT e.*,s.id AS submission_id FROM expenses e LEFT JOIN driver_submissions s ON s.expense_id=e.id ORDER BY expense_date DESC,e.id DESC")]
 
 
 @app.post("/api/expenses", status_code=201)
@@ -778,6 +832,8 @@ def create_expense(item: ExpenseIn):
 @app.put("/api/expenses/{expense_id}")
 def update_expense(expense_id: int, item: ExpenseIn):
     with db() as conn:
+        if conn.execute("SELECT 1 FROM driver_submissions WHERE expense_id=?", (expense_id,)).fetchone():
+            raise HTTPException(409, "Gasto aprobado de conductor: requiere conciliación")
         cur = conn.execute(
             """UPDATE expenses SET expense_date=?, trip_id=?, category=?, description=?, amount=?,
                paid_by=?, status=?, notes=? WHERE id=?""",
@@ -886,3 +942,10 @@ def monthly_report(year: int, month: int):
         ],
         "salary": salary[0] if salary else 0,
     }
+
+
+try:
+    from .driver_access import install
+except ImportError:
+    from driver_access import install
+install(app, db, FRONTEND_INDEX)
