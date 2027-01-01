@@ -95,6 +95,12 @@ main.wrap{max-width:1240px}
  #dashboard .cards .card{padding:10px}
 }
 @media print{#dashboard .entity-summary-filters{display:none!important}}
+/* Keep compact, touch-friendly actions alongside the new status filter. */
+#trips .trip-actions{display:flex;gap:5px;flex-wrap:wrap;min-width:118px}
+#trips .trip-actions button{font:inherit;font-size:11px;white-space:nowrap;border:1px solid #c7d7e4;border-radius:6px;background:#fff;color:#174a6e;padding:5px 8px;cursor:pointer}
+#trips .trip-actions button[data-liquidate-trip]{background:#edf4fa;border-color:#a9c5dc;font-weight:600}
+#trips .trip-actions button[data-delete-trip]{color:#9a3840}
+@media(max-width:600px){#trips .trip-actions button{min-height:32px}}
 </style></head><body>
 <header><h1>SaloCargo</h1><p>Control de viajes, caja y gastos. <span class="connection-rig" aria-label="Estado de conexión"><span class="rig-part front">🚛 Cabezote · Front</span><span class="rig-part back">▣ Tráiler · Back</span><span id="backendStatus">Conectando…</span></span></p></header>
 <main class="wrap">
@@ -106,7 +112,7 @@ main.wrap{max-width:1240px}
 </div>
 <section class="cards" id="cards"></section>
 <div class="note"><b>Regla:</b> el flete total no es dinero recibido. Para caja solo cuentan anticipos y saldos realmente recibidos. Los gastos importados ya tienen fecha estimada y medio de pago Banco; únicamente siguen como “Por clasificar” en su categoría contable hasta confirmar si son mantenimiento, repuestos, seguridad social u otro concepto.</div><div class="toolbar"><button class="primary" onclick="printSummary()">Imprimir resumen / Guardar PDF</button></div><div id="monthly"></div></section>
-<section id="trips" class="panel"><div class="toolbar"><input id="tripSearch" placeholder="Buscar manifiesto, cliente o ruta"><label>Mes <select id="tripMonth"><option value="">Todos los meses</option></select></label><label>Año <input id="tripYear" type="number" min="2020" max="2100" placeholder="Todos los años"></label><button class="primary" onclick="exportData()">Exportar respaldo JSON</button></div><div class="scroll"><table><thead><tr><th>Manifiesto</th><th>Fecha</th><th>Ruta / cliente</th><th class="num">Flete</th><th class="num">Anticipo</th><th class="num">Saldo recibido</th><th class="num">Pendiente</th><th class="num">Gastos</th><th class="num">Caja neta</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="tripRows"></tbody></table></div></section>
+<section id="trips" class="panel"><div class="toolbar"><input id="tripSearch" placeholder="Buscar manifiesto, cliente o ruta"><label>Mes <select id="tripMonth"><option value="">Todos los meses</option></select></label><label>Año <input id="tripYear" type="number" min="2020" max="2100" placeholder="Todos los años"></label><label>Conductor <select id="tripFilterDriver"><option value="">Todos</option></select></label><label>Vehículo <select id="tripFilterVehicle"><option value="">Todos</option></select></label><label>Estado de cobro <select id="tripPaymentStatus"><option value="">Todos</option><option>Pendiente</option><option>Parcial</option><option>Pagado</option><option>Liquidado</option></select></label><label>Estado operativo <select id="tripOperationalStatus"><option value="">Todos</option><option>Activo</option><option>Anulado</option></select></label><button class="primary" onclick="exportData()">Exportar respaldo JSON</button></div><p class="design-status" id="tripResultCount" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Manifiesto</th><th>Fecha</th><th>Ruta / cliente</th><th class="num">Flete</th><th class="num">Anticipo</th><th class="num">Saldo recibido</th><th class="num">Pendiente</th><th class="num">Gastos</th><th class="num">Caja neta</th><th>Estado de cobro / operación</th><th>Conductor</th><th>Vehículo</th><th>Detalle</th></tr></thead><tbody id="tripRows"></tbody></table></div></section>
 <section id="payments" class="panel"><h2>Pagos y saldos</h2><div class="note">Cada pago se registra por separado. Un saldo puede recibirse semanas o meses después del viaje y conservará su propia fecha.</div><form id="paymentForm" class="form"><label>Fecha de recepción<input name="date" type="date" required></label><label>Viaje<select name="tripId" id="paymentTrip" required></select></label><label>Tipo<select name="type"><option>Saldo</option><option>Anticipo</option></select></label><label>Valor recibido<input name="amount" type="number" min="0" required></label><label>Cuenta<select name="account"><option>Banco</option><option>Caja</option><option>Conductor</option><option>Por confirmar</option></select></label><label class="wide">Observación<input name="notes" placeholder="Ej. transferencia del cliente"></label><button class="wide">Registrar pago</button></form><div class="toolbar" style="margin-top:16px"><label>Manifiesto <input id="paymentSearch" placeholder="Buscar manifiesto"></label><label>Mes <select id="paymentMonth"><option value="">Todos los meses</option></select></label><label>Año <input id="paymentYear" type="number" min="2020" max="2100" placeholder="Todos los años"></label></div><div class="scroll"><table><thead><tr><th>ID</th><th>Fecha</th><th>Viaje</th><th>Tipo</th><th class="num">Valor</th><th>Cuenta</th><th>Observación</th><th>Acciones</th></tr></thead><tbody id="paymentRows"></tbody></table></div></section>
 <section id="expenses" class="panel"><div class="toolbar"><label>Buscar gasto <input id="expenseSearch" placeholder="Descripción o manifiesto"></label><label>Mes <select id="expenseMonth"><option value="">Todos los meses</option></select></label><label>Año <input id="expenseYear" type="number" min="2020" max="2100" placeholder="Todos los años"></label><select id="expenseStatus"><option value="">Todos los estados</option><option>Por clasificar</option><option>Registrado</option><option>Validado</option><option>Rechazado</option></select></div><div class="scroll"><table><thead><tr><th>ID</th><th>Fecha</th><th>Período</th><th>Descripción</th><th>Categoría</th><th class="num">Valor</th><th>Pagado por</th><th>Manifiesto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div></section>
 <section id="reports" class="panel"><div class="design-heading"><div class="design-eyebrow">Control de caja</div><h2>Informes mensuales</h2><p>Viajes por fecha del viaje. Cobros y gastos por fecha del movimiento.</p></div><div class="toolbar design-filter" id="reportFiltersDesign"><label>Mes<select id="reportMonth"></select></label><label>Año<input id="reportYear" type="number" min="2020" max="2100"></label><button class="primary" onclick="buildReport()">Actualizar informe</button><button onclick="printReport()">Descargar PDF</button></div><div id="reportSource" class="design-status" role="status">Preparando informe…</div><div id="reportContent"></div></section>
@@ -124,11 +130,76 @@ db.expenses.forEach(e=>{let m=String(e.id||'').match(/^G-(\d+)$/);let n=m?+m[1]:
 const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
 async function apiCreate(path,payload){if(!backendConnected)return false;try{let r=await fetch(API_BASE+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return true}catch(e){document.getElementById('backendStatus').textContent='Backend conectado con aviso';return false}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const month=d=>d?Number(d.slice(5,7)):0; async function syncBackend(){if(!backendConnected)return;try{await fetch(API_BASE+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)})}catch(e){backendConnected=false;document.getElementById('backendStatus').textContent='Modo local (backend desconectado)'}} const save=()=>{localStorage.setItem(key,JSON.stringify(db));render()};
-async function connectBackend(){try{let r=await fetch(API_BASE+'/api/state');if(r.ok){db=await r.json();localStorage.setItem(key,JSON.stringify(db))}else if(r.status===404){await fetch(API_BASE+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)})}backendConnected=true;document.getElementById('backendStatus').textContent='Backend conectado';render()}catch(e){document.getElementById('backendStatus').textContent='Modo local (inicia backend para sincronizar)'}}
+const month=d=>d?Number(d.slice(5,7)):0; async function syncBackend(){if(!backendConnected)return;try{await fetch(API_BASE+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)})}catch(e){backendConnected=false;document.getElementById('backendStatus').textContent='Modo local (backend desconectado)'}} const save=()=>{invalidateReceivables();localStorage.setItem(key,JSON.stringify(db));render()};
+async function connectBackend(){try{let r=await fetch(API_BASE+'/api/state');if(r.ok){db=await r.json();invalidateReceivables();localStorage.setItem(key,JSON.stringify(db))}else if(r.status===404){await fetch(API_BASE+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)})}backendConnected=true;document.getElementById('backendStatus').textContent='Backend conectado';render()}catch(e){document.getElementById('backendStatus').textContent='Modo local (inicia backend para sincronizar)'}}
 function paymentsFor(tripId){return db.payments.filter(p=>p.tripId===tripId)}
 function receivedFor(tripId,type){return paymentsFor(tripId).filter(p=>!type||p.type===type).reduce((a,p)=>a+(+p.amount||0),0)}
-function tripCalc(t){let advance=receivedFor(t.id,'Anticipo'),balance=receivedFor(t.id,'Saldo'),received=advance+balance,pending=(t.freight||0)-received;return {advance,balance,received,pending,net:received-(t.tripExpenses||0)}}
+// Canonical server balances are kept separate from the transitional write snapshot.
+let serverBalances = new Map(), serverSnapshotReady = false, localPaymentsIndex = null;
+let pendingSummaries = new Map(), pendingGeneration = 0;
+function invalidateReceivables() {
+  serverBalances.clear(); serverSnapshotReady=false; localPaymentsIndex=null;
+  pendingSummaries.clear(); pendingGeneration++;
+}
+function paymentIndex() {
+  if(localPaymentsIndex) return localPaymentsIndex;
+  localPaymentsIndex=new Map();
+  for(const p of db.payments) {
+    let x=localPaymentsIndex.get(p.tripId)||{advance:0,balance:0};
+    if(p.type==='Anticipo')x.advance+=(+p.amount||0);
+    if(p.type==='Saldo')x.balance+=(+p.amount||0);
+    localPaymentsIndex.set(p.tripId,x);
+  }
+  return localPaymentsIndex;
+}
+function localTripCalc(t) {
+  const {advance,balance}=paymentIndex().get(t.id)||{advance:0,balance:0};
+  const received=advance+balance, closed=!!t.collection_closed||t.payment_status==='Liquidado';
+  const pending=closed?0:(+t.freight||0)-received;
+  return {advance,balance,received,pending,net:received-(+t.tripExpenses||0),
+    status:closed?'Liquidado':received>=(+t.freight||0)?'Pagado':received>0?'Parcial':'Pendiente'};
+}
+function tripCalc(t) {
+  return serverBalances.get(t.id)||localTripCalc(t);
+}
+function tripEntityKey(t,key) {
+  const id=t[key+'_id'];
+  return id!=null&&id!==''?'id:'+id:(t[key]?'legacy:'+t[key]:'unassigned');
+}
+function applyServerBalances(trips) {
+  serverBalances.clear(); localPaymentsIndex=null; pendingSummaries.clear(); pendingGeneration++;
+  for(const t of trips) {
+    if([t.advance_received,t.balance_received,t.received,t.pending,t.net].every(x=>typeof x==='number'&&Number.isFinite(x))) {
+      serverBalances.set(t.id,{advance:t.advance_received,balance:t.balance_received,received:t.received,
+        pending:t.pending,net:t.net,status:t.payment_status});
+    }
+  }
+  serverSnapshotReady=serverBalances.size===trips.length;
+}
+function pendingText(value){return value===null?'Por verificar':money(value)}
+function serverEntity(value){return !value?null:value==='unassigned'?value:value.startsWith('id:')?value.slice(3):undefined}
+function currentPending(trips,year,m,scope=null) {
+  if(year===null)return null;
+  // Legacy/offline mode preserves the prior report, marked as a local estimate.
+  if(!backendConnected||!serverSnapshotReady)return trips.reduce((sum,t)=>sum+tripCalc(t).pending,0);
+  const driver=serverEntity(scope?.driver),vehicle=serverEntity(scope?.vehicle);
+  if(driver===undefined||vehicle===undefined)return null;
+  const k=JSON.stringify([year,driver,vehicle]);
+  if(!pendingSummaries.has(k)) {
+    pendingSummaries.set(k,null);
+    const generation=pendingGeneration, params=new URLSearchParams({year});
+    if(driver)params.set('driver',driver); if(vehicle)params.set('vehicle',vehicle);
+    apiGet('/api/receivables/summary?'+params).then(data=>{
+      if(generation!==pendingGeneration)return;
+      if(data.year!==year||data.driver!==driver||data.vehicle!==vehicle||
+         !Number.isFinite(data.pending)||!Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).every(key=>Number.isFinite(data.months?.[key])))return;
+      pendingSummaries.set(k,data); renderCards(); renderMonthly();
+    }).catch(()=>{ /* Do not invent a connected report total if the query failed. */ });
+  }
+  const data=pendingSummaries.get(k);
+  return data?(m==null?data.pending:data.months[String(m).padStart(2,'0')]):null;
+}
+function pendingSourceNote(){return serverSnapshotReady&&backendConnected?'Saldos calculados en el servidor.':'Saldos de referencia local; pendientes de verificación con el servidor.'}
 function externalExpenses(){return db.expenses.filter(e=>e.source==='external'||(!e.source&&!e.tripId)).reduce((a,e)=>a+(+e.amount||0),0)}
 // Salary balances are keyed by year; the legacy month-only state must not
 // supply figures for an unknown year.
@@ -175,17 +246,54 @@ function renderCards() {
   const unclassified = db.expenses.filter(e => inPeriod(e.date, year, month) && e.status === 'Por clasificar').reduce((sum, e) => sum + (+e.amount || 0), 0);
   const salary = month !== null ? salaryTotal(year, month) :
     salaryByYear.has(year) ? Array.from({length: 12}, (_, i) => salaryTotal(year, i + 1)).reduce((a, b) => a + b, 0) : null;
-  const pending = trips.reduce((sum, t) => sum + tripCalc(t).pending, 0);
+  const pending = currentPending(trips,year,month);
   const cards = [['Viajes', trips.length], ['Fletes registrados', money(freight)],
-    ['Cobros recibidos', money(cash)], ['Pendiente por cobrar', money(pending)],
+    ['Cobros recibidos', money(cash)], ['Pendiente por cobrar', pendingText(pending)],
     ['Gastos de viajes', money(costs)], ['Gastos externos', money(ext)],
     ['Salarios conductor', salary === null ? 'Por verificar' : money(salary)],
     ['Caja después de gastos y salarios', salary === null ? 'Por verificar' : money(cash-costs-ext-salary)],
     ['Gastos por clasificar', money(unclassified)]];
-  document.getElementById('cards').innerHTML = '<div class="note" style="grid-column:1/-1">Resumen de ' + periodLabel(year,month) + '</div>' +
+  document.getElementById('cards').innerHTML = '<div class="note" style="grid-column:1/-1">Resumen de ' + periodLabel(year,month) + ' · '+pendingSourceNote()+'</div>' +
     cards.map(([name, value]) => '<div class="card"><div class="label">' + name + '</div><div class="value">' + value + '</div></div>').join('');
 }
-function renderTrips(){let q=(document.getElementById('tripSearch').value||'').toLowerCase(), m=document.getElementById('tripMonth').value, yearText=document.getElementById('tripYear').value, year=yearValue('tripYear');let rows=db.trips.filter(t=>(yearText?year!==null&&inPeriod(t.date,year,m ? Number(m) : null):!m||month(t.date)==m)&&(!q||JSON.stringify(t).toLowerCase().includes(q))); document.getElementById('tripRows').innerHTML=rows.map(t=>{let c=tripCalc(t);let st=c.pending<=0?'Pagado':(c.balance>0?'Parcial':'Pendiente');return `<tr><td><b>${esc(t.id)}</b></td><td>${esc(t.date)}</td><td>${esc(t.origin)} → ${esc(t.destination)}<br><span class="muted">${esc(t.client)}</span></td><td class="num">${money(t.freight)}</td><td class="num">${money(c.advance)}</td><td class="num">${money(c.balance)}</td><td class="num">${money(c.pending)}</td><td class="num">${money(t.tripExpenses)}</td><td class="num">${money(c.net)}</td><td><span class="pill ${st==='Pagado'?'good':st==='Parcial'?'warn':'bad'}">${st}</span></td><td><button type="button" onclick="showTripDetail('${esc(t.id)}')">Ver detalle</button> <button type="button" onclick="editTrip('${esc(t.id)}')">Editar</button></td></tr>`}).join('')||'<tr><td colspan="13">No hay resultados para estos filtros.</td></tr>'||'<tr><td colspan="11" class="empty">No hay resultados</td></tr>'}
+function refreshTripFilterOptions() {
+  for(const [id,key,label,empty] of [['tripFilterDriver','driver','Todos','Sin conductor'],['tripFilterVehicle','vehicle','Todos','Sin vehículo']]){
+    const select=document.getElementById(id), prior=select.value, values=new Map();
+    for(const t of db.trips)values.set(tripEntityKey(t,key),t[key]||empty);
+    const sorted=[...values.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es-CO'));
+    const signature=JSON.stringify(sorted);
+    if(select.dataset.signature!==signature){
+      select.replaceChildren(new Option(label,''),...sorted.map(([v,n])=>new Option(n,v)));
+      if(prior&&values.has(prior))select.value=prior;
+      select.dataset.signature=signature;
+    }
+  }
+}
+function renderTrips(){
+  refreshTripFilterOptions();
+  const q=document.getElementById('tripSearch').value.toLowerCase(),
+    m=document.getElementById('tripMonth').value, yearText=document.getElementById('tripYear').value,
+    year=yearValue('tripYear'), driver=document.getElementById('tripFilterDriver').value,
+    vehicle=document.getElementById('tripFilterVehicle').value, status=document.getElementById('tripPaymentStatus').value,
+    operation=document.getElementById('tripOperationalStatus').value;
+  const rows=db.trips.filter(t=>
+    (yearText?year!==null&&inPeriod(t.date,year,m?Number(m):null):!m||month(t.date)==m)&&
+    (!q||JSON.stringify(t).toLowerCase().includes(q))&&
+    (!driver||tripEntityKey(t,'driver')===driver)&&(!vehicle||tripEntityKey(t,'vehicle')===vehicle)&&
+    (!status||tripCalc(t).status===status)&&(!operation||(t.operational_status||'Activo')===operation));
+  document.getElementById('tripResultCount').textContent=rows.length+' '+(rows.length===1?'viaje':'viajes')+' · '+pendingSourceNote();
+  document.getElementById('tripRows').innerHTML=rows.map(t=>{
+    const c=tripCalc(t), st=c.status, color=st==='Liquidado'?'liquidated':st==='Pagado'?'good':st==='Parcial'?'warn':'bad',
+      op=t.operational_status||'Activo';
+    // Serialize the argument before HTML escaping; no identifier interpolation into JS literals.
+    const id=esc(JSON.stringify(t.id));
+    return `<tr><td><b>${esc(t.id)}</b></td><td>${esc(t.date)}</td><td>${esc(t.origin)} → ${esc(t.destination)}<br><span class="muted">${esc(t.client)}</span></td>
+    <td class="num">${money(t.freight)}</td><td class="num">${money(c.advance)}</td><td class="num">${money(c.balance)}</td>
+    <td class="num">${money(c.pending)}</td><td class="num">${money(t.tripExpenses)}</td><td class="num">${money(c.net)}</td>
+    <td><span class="pill ${color}">${st}</span><br><span class="${op==='Anulado'?'pill bad':'muted'}">${esc(op)}</span></td>
+    <td>${esc(t.driver||"Sin asignar")}</td><td>${esc(t.vehicle||"Sin asignar")}</td><td class="trip-actions-cell"><div class="trip-actions"><button type="button" onclick="showTripDetail(${id})">Ver detalle</button>${isAdmin?` <button type="button" onclick="editTrip(${id})">Editar</button> <button type="button" data-delete-trip onclick="deleteTrip(${id})">Eliminar</button> <button type="button" data-liquidate-trip onclick="liquidateTrip(${id})">${t.collection_closed?'Reabrir':'Liquidar'}</button>`:''}</div></td></tr>`;
+  }).join('')||'<tr><td colspan="13">No hay resultados para estos filtros.</td></tr>';
+}
 function matchesMovementPeriod(date,prefix){
   const yearInput=document.getElementById(prefix+'Year');
   const selectedMonth=Number(document.getElementById(prefix+'Month').value)||null;
@@ -202,9 +310,9 @@ function printSummary(){document.body.classList.add('print-summary');window.prin
 
 async function printReport(){if(!await buildReport())return;document.body.classList.add('print-report');window.print();setTimeout(()=>document.body.classList.remove('print-report'),500)}
 
-function renderMonthly(){const year=selectedDashboardYear(), selectedMonth=selectedDashboardMonth();let out='<h2>Resumen mensual reconciliado: '+periodLabel(year,selectedMonth)+'</h2><div class="note">Los fletes se agrupan por fecha del viaje. Los cobros se agrupan por fecha real de recepción; por eso pueden quedar en meses diferentes cuando un saldo se paga tarde. La caja neta descuenta gastos del viaje, gastos externos y salario.</div><div class="scroll"><table><thead><tr><th>Mes</th><th class="num">Fletes (fecha viaje)</th><th class="num">Cobros (fecha pago)</th><th class="num">Pendiente de viajes del mes</th><th class="num">Gastos viaje</th><th class="num">Gastos externos</th><th class="num">Salario conductor</th><th class="num">Caja neta</th></tr></thead><tbody>';for(const i of year===null?[]:selectedMonth?[selectedMonth]:Array.from({length:12},(_,i)=>i+1)){let x=db.trips.filter(t=>inPeriod(t.date,year,i)), f=x.reduce((a,t)=>a+t.freight,0),c=db.payments.filter(p=>inPeriod(p.date,year,i)).reduce((a,p)=>a+(+p.amount||0),0),pending=x.reduce((a,t)=>a+tripCalc(t).pending,0),g=x.reduce((a,t)=>a+t.tripExpenses,0),ext=db.expenses.filter(e=>(e.source==='external'||(!e.source&&!e.tripId))&&inPeriod(e.date,year,i)).reduce((a,e)=>a+(+e.amount||0),0),salary=salaryTotal(year,i);if(selectedMonth||x.length||salary||ext||c)out+=`<tr><td>${new Date(2020,i-1,1).toLocaleString('es-CO',{month:'long'})}</td><td class="num">${money(f)}</td><td class="num">${money(c)}</td><td class="num">${money(pending)}</td><td class="num">${money(g)}</td><td class="num">${money(ext)}</td><td class="num">${salary===null?'Por verificar':money(salary)}</td><td class="num"><b>${salary===null?'Por verificar':money(c-g-ext-salary)}</b></td></tr>`}out+='</tbody></table></div>';document.getElementById('monthly').innerHTML=out}
+function renderMonthly(){const year=selectedDashboardYear(), selectedMonth=selectedDashboardMonth();let out='<h2>Resumen mensual reconciliado: '+periodLabel(year,selectedMonth)+'</h2><div class="note">Los fletes se agrupan por fecha del viaje. Los cobros se agrupan por fecha real de recepción; por eso pueden quedar en meses diferentes cuando un saldo se paga tarde. La caja neta descuenta gastos del viaje, gastos externos y salario.</div><div class="scroll"><table><thead><tr><th>Mes</th><th class="num">Fletes (fecha viaje)</th><th class="num">Cobros (fecha pago)</th><th class="num">Pendiente de viajes del mes</th><th class="num">Gastos viaje</th><th class="num">Gastos externos</th><th class="num">Salario conductor</th><th class="num">Caja neta</th></tr></thead><tbody>';for(const i of year===null?[]:selectedMonth?[selectedMonth]:Array.from({length:12},(_,i)=>i+1)){let x=db.trips.filter(t=>inPeriod(t.date,year,i)), f=x.reduce((a,t)=>a+t.freight,0),c=db.payments.filter(p=>inPeriod(p.date,year,i)).reduce((a,p)=>a+(+p.amount||0),0),pending=currentPending(x,year,i),g=x.reduce((a,t)=>a+t.tripExpenses,0),ext=db.expenses.filter(e=>(e.source==='external'||(!e.source&&!e.tripId))&&inPeriod(e.date,year,i)).reduce((a,e)=>a+(+e.amount||0),0),salary=salaryTotal(year,i);if(selectedMonth||x.length||salary||ext||c)out+=`<tr><td>${new Date(2020,i-1,1).toLocaleString('es-CO',{month:'long'})}</td><td class="num">${money(f)}</td><td class="num">${money(c)}</td><td class="num">${pendingText(pending)}</td><td class="num">${money(g)}</td><td class="num">${money(ext)}</td><td class="num">${salary===null?'Por verificar':money(salary)}</td><td class="num"><b>${salary===null?'Por verificar':money(c-g-ext-salary)}</b></td></tr>`}out+='</tbody></table></div>';document.getElementById('monthly').innerHTML=out}
 function reportExpenseItems(t){let a=[['ACPM',t.fuel],['Peajes',t.tolls],['Comisión',t.commission],['% Conductor',t.driverPct],['Cargue / Descargue',t.loading],['Póliza',t.policy],['Parqueos',t.parking]];if(t.otherDetails&&t.otherDetails.length)t.otherDetails.forEach(x=>a.push([`Mantenimiento / Otros — ${x.description}`,x.amount]));else a.push(['Mantenimiento / Otros',t.maintenance]);return a.filter(x=>(+x[1]||0)>0)}
-function renderPeriodReport(y,m,salary,source){let name=new Date(y,m-1,1).toLocaleString('es-CO',{month:'long'}),trips=db.trips.filter(t=>t.date&&t.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),pays=db.payments.filter(p=>p.date&&p.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),ext=db.expenses.filter(e=>(e.source==='external'||(!e.source&&!e.tripId))&&e.date&&e.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),f=trips.reduce((a,t)=>a+t.freight,0),cash=pays.reduce((a,p)=>a+(+p.amount||0),0),g=trips.reduce((a,t)=>a+t.tripExpenses,0),eg=ext.reduce((a,e)=>a+(+e.amount||0),0),pending=trips.reduce((a,t)=>a+tripCalc(t).pending,0),net=cash-g-eg-salary;let tripRows=trips.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.date)}</td><td>${esc(t.origin)} → ${esc(t.destination)}</td><td class="num">${money(t.freight)}</td><td class="num">${money(tripCalc(t).pending)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin viajes en el mes</td></tr>';let payRows=pays.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.tripId)}</td><td>${esc(p.type)}</td><td class="num">${money(p.amount)}</td><td>${esc(p.account)||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin cobros en el mes</td></tr>';let outRows='';trips.forEach(t=>reportExpenseItems(t).forEach(x=>outRows+=`<tr><td>${esc(t.id)}</td><td>${esc(x[0])}</td><td class="num">${money(x[1])}</td><td>Viaje</td></tr>`));ext.forEach(e=>outRows+=`<tr><td>${esc(e.tripId)||'General'}</td><td>${esc(e.description)}</td><td class="num">${money(e.amount)}</td><td>${esc(e.paidBy)||'Banco'}</td></tr>`);if(salary||salary===null)outRows+=`<tr><td>General</td><td>Salario conductor</td><td class="num">${salary===null?'Por verificar':money(salary)}</td><td>Mensual</td></tr>`;document.getElementById('reportContent').innerHTML=`<h3 class="design-report-title">${esc(name[0].toUpperCase()+name.slice(1))} de ${y}</h3><p class="design-report-caption">Estado del período · Pesos colombianos (COP)</p><div class="cards"><div class="card"><div class="label">Fletes del mes</div><div class="value">${money(f)}</div></div><div class="card"><div class="label">Cobros recibidos</div><div class="value">${money(cash)}</div></div><div class="card"><div class="label">Pendiente actual de viajes</div><div class="value">${money(pending)}</div></div><div class="card"><div class="label">Caja neta del mes</div><div class="value">${salary===null?'Por verificar':money(net)}</div></div></div><h3>Viajes del mes · ${trips.length}</h3><p class="design-swipe">Desliza la tabla para ver más columnas →</p><div class="scroll"><table><thead><tr><th>Manifiesto</th><th>Fecha</th><th>Ruta</th><th class="num">Flete</th><th class="num">Pendiente</th></tr></thead><tbody>${tripRows}</tbody></table></div><h3>Cobros recibidos · ${pays.length}</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Viaje</th><th>Tipo</th><th class="num">Valor</th><th>Cuenta</th></tr></thead><tbody>${payRows}</tbody></table></div><h3>Egresos del mes</h3><div class="scroll"><table><thead><tr><th>Viaje</th><th>Concepto</th><th class="num">Valor</th><th>Origen</th></tr></thead><tbody>${outRows||'<tr><td colspan="4" class="empty">Sin egresos en el mes</td></tr>'}</tbody></table></div><div class="note"><b>Resumen:</b> Caja neta = cobros recibidos - gastos de viajes - gastos externos - salario del conductor.</div>`}
+function renderPeriodReport(y,m,salary,source,receivables=null){let name=new Date(y,m-1,1).toLocaleString('es-CO',{month:'long'}),trips=db.trips.filter(t=>t.date&&t.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),pays=db.payments.filter(p=>p.date&&p.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),ext=db.expenses.filter(e=>(e.source==='external'||(!e.source&&!e.tripId))&&e.date&&e.date.startsWith(String(y)+'-'+String(m).padStart(2,'0'))),f=trips.reduce((a,t)=>a+t.freight,0),cash=pays.reduce((a,p)=>a+(+p.amount||0),0),g=trips.reduce((a,t)=>a+t.tripExpenses,0),eg=ext.reduce((a,e)=>a+(+e.amount||0),0),pending=receivables?receivables.pending:(backendConnected&&serverSnapshotReady?null:trips.reduce((a,t)=>a+tripCalc(t).pending,0)),net=cash-g-eg-salary;let reportTrips=receivables?receivables.trips:trips;let tripRows=reportTrips.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.date)}</td><td>${esc(t.origin)} → ${esc(t.destination)}</td><td class="num">${money(t.freight)}</td><td class="num">${pendingText(receivables?t.pending:tripCalc(t).pending)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin viajes en el mes</td></tr>';let payRows=pays.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.tripId)}</td><td>${esc(p.type)}</td><td class="num">${money(p.amount)}</td><td>${esc(p.account)||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin cobros en el mes</td></tr>';let outRows='';trips.forEach(t=>reportExpenseItems(t).forEach(x=>outRows+=`<tr><td>${esc(t.id)}</td><td>${esc(x[0])}</td><td class="num">${money(x[1])}</td><td>Viaje</td></tr>`));ext.forEach(e=>outRows+=`<tr><td>${esc(e.tripId)||'General'}</td><td>${esc(e.description)}</td><td class="num">${money(e.amount)}</td><td>${esc(e.paidBy)||'Banco'}</td></tr>`);if(salary||salary===null)outRows+=`<tr><td>General</td><td>Salario conductor</td><td class="num">${salary===null?'Por verificar':money(salary)}</td><td>Mensual</td></tr>`;document.getElementById('reportContent').innerHTML=`<h3 class="design-report-title">${esc(name[0].toUpperCase()+name.slice(1))} de ${y}</h3><p class="design-report-caption">Estado del período · Pesos colombianos (COP)</p><div class="cards"><div class="card"><div class="label">Fletes del mes</div><div class="value">${money(f)}</div></div><div class="card"><div class="label">Cobros recibidos</div><div class="value">${money(cash)}</div></div><div class="card"><div class="label">Pendiente actual de viajes</div><div class="value">${pendingText(pending)}</div></div><div class="card"><div class="label">Caja neta del mes</div><div class="value">${salary===null?'Por verificar':money(net)}</div></div></div><h3>Viajes del mes · ${reportTrips.length}</h3><p class="design-swipe">Desliza la tabla para ver más columnas →</p><div class="scroll"><table><thead><tr><th>Manifiesto</th><th>Fecha</th><th>Ruta</th><th class="num">Flete</th><th class="num">Pendiente</th></tr></thead><tbody>${tripRows}</tbody></table></div><h3>Cobros recibidos · ${pays.length}</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Viaje</th><th>Tipo</th><th class="num">Valor</th><th>Cuenta</th></tr></thead><tbody>${payRows}</tbody></table></div><h3>Egresos del mes</h3><div class="scroll"><table><thead><tr><th>Viaje</th><th>Concepto</th><th class="num">Valor</th><th>Origen</th></tr></thead><tbody>${outRows||'<tr><td colspan="4" class="empty">Sin egresos en el mes</td></tr>'}</tbody></table></div><div class="note"><b>Resumen:</b> Caja neta = cobros recibidos - gastos de viajes - gastos externos - salario del conductor.</div>`}
 function render(){renderCards();renderTrips();renderPayments();renderExpenses();renderMonthly()}
 function exportData(){let a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));a.download='respaldo_salo-cargo.json';a.click()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')});
@@ -215,7 +323,7 @@ for(const id of ['paymentMonth','expenseMonth']){
   const select=document.getElementById(id);
   for(let m=1;m<=12;m++)select.add(new Option(new Intl.DateTimeFormat('es-CO',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2020,m-1,1))),String(m)));
 }
-document.getElementById('reportMonth').value=bogotaDate().month;document.getElementById('reportYear').value=bogotaDate().year;['tripSearch','tripMonth','tripYear','expenseSearch','expenseStatus','expenseMonth','expenseYear','paymentSearch','paymentMonth','paymentYear'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('reportMonth').value=bogotaDate().month;document.getElementById('reportYear').value=bogotaDate().year;['tripSearch','tripMonth','tripYear','tripFilterDriver','tripFilterVehicle','tripPaymentStatus','tripOperationalStatus','expenseSearch','expenseStatus','expenseMonth','expenseYear','paymentSearch','paymentMonth','paymentYear'].forEach(id=>document.getElementById(id).addEventListener('input',render));
 function nextTripId(){let max=db.trips.reduce((m,t)=>{let n=String(t.id||'').match(/^M-(\d+)$/i);return n?Math.max(m,+n[1]):m},0);return 'M-'+String(max+1).padStart(3,'0')}
 function setNextTripId(){document.getElementById('tripId').value=nextTripId()}
 function addOtherItem(description='',amount=''){let box=document.getElementById('otherItems'),row=document.createElement('div');row.className='other-item';;row.innerHTML=`<input class="other-desc" placeholder="Qué se compró o pagó" value="${esc(description)}"><input class="other-amount" type="number" min="0" placeholder="Valor" value="${amount}"><button type="button" onclick="this.parentElement.remove();updateTripPreview()">Quitar</button>`;box.appendChild(row)}
@@ -231,6 +339,7 @@ const localExpenseSubmit=document.getElementById('expenseForm').onsubmit;documen
 let reportRequest = 0;
 async function buildReport() {
   const request = ++reportRequest;
+  let receivables=null;
   const y = yearValue('reportYear'), m = Number(document.getElementById('reportMonth').value);
   const source = document.getElementById('reportSource');
   if (y === null || !Number.isInteger(m) || m < 1 || m > 12) {
@@ -245,6 +354,7 @@ async function buildReport() {
     const data = await apiGet('/api/reports/' + y + '/' + m);
     if (data.year !== y || data.month !== m || typeof data.salary !== 'number' || !Number.isFinite(data.salary)) throw new Error('Salario no verificable');
     salary = data.salary;
+    if(Number.isFinite(data.pending)&&Array.isArray(data.trips)&&data.trips.every(t=>Number.isFinite(t.pending)))receivables={pending:data.pending,trips:data.trips};
     label = 'API / base de datos';
   } catch (error) { /* Keep only the selected year's cached salary, if any. */ }
   if (request !== reportRequest || y !== yearValue('reportYear') || m !== Number(document.getElementById('reportMonth').value)) {
@@ -252,12 +362,12 @@ async function buildReport() {
     return false;
   }
   source.textContent = label === 'API / base de datos' ? 'Sueldo verificado en la base de datos' : 'Sueldo: ' + label;
-  renderPeriodReport(y,m,salary,label);
+  renderPeriodReport(y,m,salary,label,receivables);
   return true;
 }
 render();
 async function apiGet(path){let r=await fetch(API_BASE+path);if(!r.ok)throw new Error(await r.text());return r.json()}
-async function refreshFromApi(){if(!backendConnected)return;try{let [trips,payments,expenses,drivers,vehicles]=await Promise.all([apiGet('/api/trips'),apiGet('/api/payments'),apiGet('/api/expenses'),apiGet('/api/drivers'),apiGet('/api/vehicles')]);db.trips=trips.map(t=>({id:t.id,date:t.trip_date,origin:t.origin,destination:t.destination,client:t.client||'',freight:+t.freight||0,tripExpenses:+t.trip_expenses||0,notes:t.notes||'',driver:t.driver_name||'',vehicle:t.vehicle_name||'',driver_id:t.driver_id,vehicle_id:t.vehicle_id,vehicle_plate:t.vehicle_plate||''}));db.payments=payments.map(p=>({id:'P-'+p.id,backendId:p.id,date:p.payment_date,tripId:p.trip_id,type:p.payment_type,amount:+p.amount||0,account:p.account||'',notes:p.notes||''}));db.expenses=expenses.map(e=>({id:'G-'+e.id,backendId:e.id,date:e.expense_date,month:month(e.expense_date),tripId:e.trip_id||'',category:e.category,description:e.description,amount:+e.amount||0,paidBy:e.paid_by||'',status:e.status||'Registrado',notes:e.notes||'',source:e.trip_id?'trip':'external'}));db.drivers=drivers.map(x=>x.name);db.vehicles=vehicles.map(x=>x.name);localStorage.setItem(key,JSON.stringify(db));render()}catch(e){document.getElementById('backendStatus').textContent='Backend conectado con aviso'}}
+async function refreshFromApi(){if(!backendConnected)return;try{let [trips,payments,expenses,drivers,vehicles]=await Promise.all([apiGet('/api/trips'),apiGet('/api/payments'),apiGet('/api/expenses'),apiGet('/api/drivers'),apiGet('/api/vehicles')]);db.trips=trips.map(t=>({id:t.id,date:t.trip_date,origin:t.origin,destination:t.destination,client:t.client||'',freight:+t.freight||0,tripExpenses:+t.trip_expenses||0,notes:t.notes||'',driver:t.driver_name||'',vehicle:t.vehicle_name||'',driver_id:t.driver_id,vehicle_id:t.vehicle_id,vehicle_plate:t.vehicle_plate||'',collection_closed:t.collection_closed,payment_status:t.payment_status,operational_status:t.operational_status}));db.payments=payments.map(p=>({id:'P-'+p.id,backendId:p.id,date:p.payment_date,tripId:p.trip_id,type:p.payment_type,amount:+p.amount||0,account:p.account||'',notes:p.notes||''}));db.expenses=expenses.map(e=>({id:'G-'+e.id,backendId:e.id,date:e.expense_date,month:month(e.expense_date),tripId:e.trip_id||'',category:e.category,description:e.description,amount:+e.amount||0,paidBy:e.paid_by||'',status:e.status||'Registrado',notes:e.notes||'',source:e.trip_id?'trip':'external'}));db.drivers=drivers.map(x=>x.name);db.vehicles=vehicles.map(x=>x.name);applyServerBalances(trips);localStorage.setItem(key,JSON.stringify(db));render()}catch(e){invalidateReceivables();document.getElementById('backendStatus').textContent='Backend conectado con aviso';render()}}
 const syncBackendOriginal=syncBackend;syncBackend=async function(){await syncBackendOriginal();if(backendConnected)await refreshFromApi()};
 const apiRefreshTimer=setInterval(()=>{if(backendConnected){clearInterval(apiRefreshTimer);refreshFromApi()}},250);
 function restoreTripExpenseDetails(){let fields={ACPM:'fuel',Peajes:'tolls','Comisión':'commission','% Conductor':'driverPct','Cargue / Descargue':'loading','Póliza':'policy',Parqueos:'parking'};db.trips.forEach(t=>{let original=seed.trips.find(x=>x.id===t.id)||{};['fuel','tolls','commission','driverPct','loading','policy','parking','maintenance','otherDetails'].forEach(k=>{if(t[k]===undefined&&original[k]!==undefined)t[k]=original[k]});let xs=db.expenses.filter(e=>e.tripId===t.id),others=xs.filter(e=>e.category==='Mantenimiento / Otros').map(e=>({description:e.description,amount:e.amount}));xs.forEach(e=>{let field=fields[e.category];if(field)t[field]=+e.amount||0});if(others.length){t.otherDetails=others;t.maintenance=others.reduce((a,x)=>a+(+x.amount||0),0)}})}
@@ -299,17 +409,12 @@ const currentTripSubmit=document.getElementById('tripForm').onsubmit;document.ge
 const currentRefresh=refreshFromApi;refreshFromApi=async()=>{await currentRefresh();db.trips.forEach(t=>{let apiTrip=t;let d=fleetState.drivers.find(x=>x.name===t.driver),v=fleetState.vehicles.find(x=>x.name===t.vehicle);if(d&&t.driver_id==null)t.driver_id=d.id;if(v&&t.vehicle_id==null)t.vehicle_id=v.id});mountFleetFields();renderFleetSelectors();loadFleet()};
 const fleetStyle=document.createElement('style');fleetStyle.textContent='.fleet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.fleet-grid h4{margin:4px 0 10px}.fleet-grid .toolbar{margin-bottom:8px}.fleet-grid .toolbar input{min-width:0;width:100%}';document.head.appendChild(fleetStyle);mountFleetPanel();mountFleetFields();loadFleet();
 const loadFleetBase=loadFleet;loadFleet=async()=>{await loadFleetBase();db.trips.forEach(t=>{let d=fleetState.drivers.find(x=>x.name===t.driver),v=fleetState.vehicles.find(x=>x.name===t.vehicle);if(d&&t.driver_id==null)t.driver_id=d.id;if(v&&t.vehicle_id==null)t.vehicle_id=v.id});localStorage.setItem(key,JSON.stringify(db));render()};
-function decorateFleetTripTable(){let head=document.querySelector('#trips thead tr');if(head&&!head.dataset.fleet){let th=document.createElement('th');th.textContent='Conductor';head.insertBefore(th,head.lastElementChild);th=document.createElement('th');th.textContent='Vehículo';head.insertBefore(th,head.lastElementChild);head.dataset.fleet='1'}document.querySelectorAll('#tripRows tr').forEach(row=>{if(row.dataset.fleet)return;let id=row.querySelector('b')?.textContent.trim(),t=db.trips.find(x=>x.id===id),a=row.lastElementChild;if(!t||!a)return;let d=document.createElement('td');d.textContent=t.driver||'Sin asignar';let v=document.createElement('td');v.textContent=t.vehicle||'Sin asignar';row.insertBefore(d,a);row.insertBefore(v,a);row.dataset.fleet='1'})}
-const renderTripsBase=renderTrips;renderTrips=()=>{renderTripsBase();decorateFleetTripTable()};renderTrips();
 const buildReportBase=buildReport;buildReport=async()=>{if(!await buildReportBase())return false;let table=[...document.querySelectorAll('#reportContent table')].find(x=>x.querySelector('tbody tr td')?.textContent);if(!table||table.dataset.fleet)return true;let head=table.querySelector('thead tr');let th=document.createElement('th');th.textContent='Conductor';head.insertBefore(th,head.lastElementChild);th=document.createElement('th');th.textContent='Vehículo';head.insertBefore(th,head.lastElementChild);table.querySelectorAll('tbody tr').forEach(row=>{let id=row.firstElementChild?.textContent.trim(),t=db.trips.find(x=>x.id===id);if(!t)return;let d=document.createElement('td');d.textContent=t.driver||'Sin asignar';let v=document.createElement('td');v.textContent=t.vehicle||'Sin asignar';row.insertBefore(d,row.lastElementChild);row.insertBefore(v,row.lastElementChild)});table.dataset.fleet='1';return true};
 async function apiDelete(path){let r=await fetch(API_BASE+path,{method:'DELETE'});if(!r.ok)throw new Error(await r.text());return r.json()}
 async function deleteTrip(id){if(!isAdmin){alert('La eliminación está disponible únicamente en /admin/.');return}let t=db.trips.find(x=>x.id===id),label=t?`${t.origin} → ${t.destination}`:'';if(!confirm(`¿Eliminar ${id}${label?' ('+label+')':''}?\n\nTambién se eliminarán sus pagos y gastos asociados. Esta acción no se puede deshacer.`))return;try{if(backendConnected){await apiDelete('/api/trips/'+encodeURIComponent(id));await refreshFromApi();await syncBackend()}else{db.trips=db.trips.filter(x=>x.id!==id);db.payments=db.payments.filter(x=>x.tripId!==id);db.expenses=db.expenses.filter(x=>x.tripId!==id);save()}alert(`${id} eliminado correctamente`)}catch(e){alert('No se pudo eliminar el viaje: '+e.message)}}
-const renderTripsWithDelete=renderTrips;renderTrips=()=>{renderTripsWithDelete();if(!isAdmin)return;document.querySelectorAll('#tripRows tr').forEach(row=>{let id=row.querySelector('b')?.textContent.trim(),actions=row.lastElementChild;if(id&&actions&&!actions.querySelector('[data-delete-trip]'))actions.insertAdjacentHTML('beforeend',` <button type="button" data-delete-trip onclick="deleteTrip('${esc(id)}')">Eliminar</button>`)});};renderTrips();
 const statusOpenBase=openEditModal;openEditModal=(kind,id)=>{statusOpenBase(kind,id);if(isAdmin&&kind==='trip')setTimeout(()=>{if(!document.getElementById('editOperationalStatus'))document.getElementById('editForm').insertAdjacentHTML('beforeend',`<label>Estado operativo<select id="editOperationalStatus" data-edit-field="operational_status"><option value="Activo">Activo</option><option value="Anulado">Anulado</option></select></label>`);document.getElementById('editOperationalStatus').value=editState?.item?.operational_status||'Activo'},0)};
 const statusSaveBase=saveEdit;saveEdit=async()=>{if(editState?.kind==='trip'&&document.getElementById('editOperationalStatus'))editState.item.operational_status=document.getElementById('editOperationalStatus').value;return statusSaveBase()};
 const apiPutWithStatus=apiPut;apiPut=async(path,payload)=>{if(path.startsWith('/api/trips/')&&!path.endsWith('/status')&&editState?.kind==='trip')payload={...payload,operational_status:editState.item.operational_status||'Activo'};return apiPutWithStatus(path,payload)};
-const statusRefreshBase=refreshFromApi;refreshFromApi=async()=>{await statusRefreshBase();if(!backendConnected)return;try{let latest=await apiGet('/api/trips'),byId=new Map(latest.map(t=>[t.id,t]));db.trips.forEach(t=>{let x=byId.get(t.id);if(x){t.payment_status=x.payment_status;t.operational_status=x.operational_status;t.driver_id=x.driver_id;t.vehicle_id=x.vehicle_id}});localStorage.setItem(key,JSON.stringify(db));render()}catch(e){}};
-const statusRenderBase=renderTrips;renderTrips=()=>{statusRenderBase();document.querySelectorAll('#tripRows tr').forEach(row=>{let id=row.querySelector('b')?.textContent.trim(),t=db.trips.find(x=>x.id===id),cell=row.children[9];if(!t||!cell)return;let status=t.operational_status==='Anulado'?'Anulado':(t.payment_status||'Pendiente');cell.innerHTML=`<span class="pill ${status==='Pagado'?'good':status==='Anulado'?'bad':status==='Parcial'?'warn':'bad'}">${status}</span>`})};renderTrips();
 let savingSalary = false;
 async function getDriverSalaries(year) {
   const token = Symbol();
@@ -387,10 +492,7 @@ refreshFromApi=async()=>{
   await loadDriverSalaries();
   await loadSummarySalaries();
 };
-const tripCalcBase=tripCalc;tripCalc=(t)=>{let c=tripCalcBase(t);if(t.collection_closed||t.payment_status==='Liquidado')c.pending=0;return c};
 async function liquidateTrip(id){if(!isAdmin)return;let t=db.trips.find(x=>x.id===id);if(!t)return;let closed=!!t.collection_closed;if(!confirm(closed?`¿Reabrir la conciliación de ${id}? Volverá a mostrar el pendiente calculado.`:`¿Marcar ${id} como liquidado?\n\nSe dejará de mostrar como pendiente por cobrar, sin cambiar pagos ni valores.`))return;try{let r=await fetch(`${API_BASE}/api/trips/${encodeURIComponent(id)}/collection`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({collection_closed:!closed})});if(!r.ok)throw new Error(await r.text());await refreshFromApi();alert(closed?'Viaje reabierto':'Viaje marcado como liquidado')}catch(e){alert('No se pudo actualizar la liquidación: '+e.message)}}
-const renderTripsWithLiquidation=renderTrips;renderTrips=()=>{renderTripsWithLiquidation();if(!isAdmin)return;document.querySelectorAll('#tripRows tr').forEach(row=>{let id=row.querySelector('b')?.textContent.trim(),actions=row.lastElementChild,t=db.trips.find(x=>x.id===id);if(id&&actions&&t&&!actions.querySelector('[data-liquidate-trip]'))actions.insertAdjacentHTML('beforeend',` <button type="button" data-liquidate-trip onclick="liquidateTrip('${esc(id)}')">${t.collection_closed?'Reabrir':'Liquidar'}</button>`)});};
-const apiPutCollectionBase=apiPut;apiPut=async(path,payload)=>{if(path.startsWith('/api/trips/')&&!path.endsWith('/status')&&!path.endsWith('/collection')&&editState?.kind==='trip')payload={...payload,collection_closed:editState.item.collection_closed??null};return apiPutCollectionBase(path,payload)};
 function syncSalaryAmount() {
   if (savingSalary) return;
   const driver = document.getElementById('salaryDriver');
@@ -414,10 +516,9 @@ document.getElementById('summaryMonth').addEventListener('change',()=>{renderCar
 document.getElementById('salaryYear')?.addEventListener('change',loadDriverSalaries);
 render();buildReport();
 const liquidatedStyle=document.createElement('style');liquidatedStyle.textContent='.pill.liquidated{background:#e4eef7;color:#174a6e;border:1px solid #b8d0e2}';document.head.appendChild(liquidatedStyle);
-const renderTripsColorBase=renderTrips;renderTrips=()=>{renderTripsColorBase();document.querySelectorAll('#tripRows tr').forEach(row=>{let id=row.querySelector('b')?.textContent.trim(),t=db.trips.find(x=>x.id===id),cell=row.children[9];if(t&&cell&&(t.collection_closed||t.payment_status==='Liquidado'))cell.innerHTML='<span class="pill liquidated">Liquidado</span>'})};renderTrips();
 </script><script>for(const [panel,filter,title,sub] of [
  ['dashboard', '#summaryMonth', 'Resumen de operaciones', 'Elige el período para ver viajes, cobros y caja.'],
- ['trips','#tripSearch','Viajes y saldos','Busca un manifiesto, cliente o ruta y acota por fecha de viaje.'],
+ ['trips','#tripSearch','Viajes y saldos','Busca y combina fecha, conductor, vehículo y estados de cobro u operación.'],
  ['expenses','#expenseSearch','Gastos detallados','Filtra por fecha del gasto, estado o descripción.'],
  ['payments','#paymentSearch','Pagos y saldos','Busca por manifiesto y filtra por fecha de recepción.']
 ]){
@@ -489,14 +590,14 @@ function entitySummaryScope(){
  const driver=summaryDriver.value,vehicle=summaryVehicle.value;
  if(!driver&&!vehicle)return null;
  const trips=db.trips.filter(t=>(!driver||entityKey(t,'driver')===driver)&&(!vehicle||entityKey(t,'vehicle')===vehicle));
- return {trips,ids:new Set(trips.map(t=>t.id)),name:[driver&&summaryDriver.selectedOptions[0].text,vehicle&&summaryVehicle.selectedOptions[0].text].filter(Boolean).join(' / ')};
+ return {trips,driver,vehicle,ids:new Set(trips.map(t=>t.id)),name:[driver&&summaryDriver.selectedOptions[0].text,vehicle&&summaryVehicle.selectedOptions[0].text].filter(Boolean).join(' / ')};
 }
 function entitySummaryActivity(scope,year,m){
  const trips=scope.trips.filter(t=>inPeriod(t.date,year,m));
  const payments=db.payments.filter(p=>scope.ids.has(p.tripId)&&inPeriod(p.date,year,m));
  const freight=trips.reduce((acc,t)=>acc+(+t.freight||0),0);
  const cash=payments.reduce((acc,p)=>acc+(+p.amount||0),0);
- const pending=trips.reduce((acc,t)=>acc+tripCalc(t).pending,0);
+ const pending=currentPending(trips,year,m,scope);
  const costs=trips.reduce((acc,t)=>acc+(+t.tripExpenses||0),0);
  return {trips:trips.length,payments:payments.length,freight,cash,pending,costs,net:cash-costs};
 }
@@ -512,8 +613,8 @@ renderCards=()=>{
  if(year===null){document.getElementById('cards').innerHTML='<div class="entity-caption">Selecciona un año válido.</div>';return}
  const stats=entitySummaryActivity(scope,year,m);
  document.getElementById('cards').innerHTML=
-  '<div class="entity-caption"><b>'+esc(periodLabel(year,m))+'</b> · '+esc(scope.name)+'</div>'+
-  entitySummaryMetrics.map(([label,key])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+(key==='trips'?stats[key]:money(stats[key]))+'</div></div>').join('');
+  '<div class="entity-caption"><b>'+esc(periodLabel(year,m))+'</b> · '+esc(scope.name)+' · '+pendingSourceNote()+'</div>'+
+  entitySummaryMetrics.map(([label,key])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+(key==='trips'?stats[key]:key==='pending'?pendingText(stats[key]):money(stats[key]))+'</div></div>').join('');
 };
 renderMonthly=()=>{
  refreshEntityOptions();
@@ -523,7 +624,7 @@ renderMonthly=()=>{
  for(const month of year===null?[]:m?[m]:Array.from({length:12},(_,i)=>i+1)){
   const a=entitySummaryActivity(scope,year,month);
   if(a.trips||a.payments)rows+='<tr><th scope="row">'+esc(periodLabel(year,month))+'</th>'+
-   entitySummaryMetrics.map(([,key])=>'<td class="num">'+(key==='trips'?a[key]:money(a[key]))+'</td>').join('')+'</tr>';
+   entitySummaryMetrics.map(([,key])=>'<td class="num">'+(key==='trips'?a[key]:key==='pending'?pendingText(a[key]):money(a[key]))+'</td>').join('')+'</tr>';
  }
  document.getElementById('monthly').innerHTML=
   '<div class="design-heading"><div class="design-eyebrow">Viajes y cobros asociados</div><h2>Resumen mensual</h2><p>Los abonos se muestran en el mes en que se recibieron, aunque correspondan a un viaje anterior.</p></div>'+

@@ -629,20 +629,105 @@ def update_vehicle(vehicle_id: int, item: ActiveUpdate):
         return dict(row)
 
 
+# One aggregation of payments per trip, reused by the trip list and reports.
+# Pending is the current balance of trips selected by departure date; it uses
+# payments from ALL receipt dates. Keep negative balances and canceled trips
+# exactly as before (no accounting policy change). Closing collection only
+# changes the visible receivable, never the cash received.
+TRIP_BALANCES_SQL = """
+WITH payment_totals AS (
+    SELECT trip_id,
+           SUM(CASE WHEN payment_type='Anticipo' THEN CAST(amount AS DOUBLE PRECISION) ELSE 0 END) AS advance_received,
+           SUM(CASE WHEN payment_type='Saldo' THEN CAST(amount AS DOUBLE PRECISION) ELSE 0 END) AS balance_received
+    FROM payments
+    GROUP BY trip_id
+), trip_amounts AS (
+    SELECT t.*, d.name driver_name, v.name vehicle_name, v.plate vehicle_plate,
+           COALESCE(p.advance_received,0) AS advance_received,
+           COALESCE(p.balance_received,0) AS balance_received,
+           COALESCE(p.advance_received,0)+COALESCE(p.balance_received,0) AS received
+    FROM trips t
+    LEFT JOIN payment_totals p ON p.trip_id=t.id
+    LEFT JOIN drivers d ON d.id=t.driver_id
+    LEFT JOIN vehicles v ON v.id=t.vehicle_id
+), trip_balances AS (
+    SELECT *,
+           CASE WHEN COALESCE(collection_closed,FALSE) THEN 0
+                ELSE CAST(freight AS DOUBLE PRECISION)-received END AS pending,
+           received-CAST(trip_expenses AS DOUBLE PRECISION) AS net,
+           CASE WHEN COALESCE(collection_closed,FALSE) THEN 'Liquidado'
+                WHEN received >= freight THEN 'Pagado'
+                WHEN received > 0 THEN 'Parcial' ELSE 'Pendiente' END AS payment_status
+    FROM trip_amounts
+)
+"""
+
+
+def receivable_scope(year=None, month=None, driver=None, vehicle=None,
+                     payment_status=None, operational_status=None):
+    if year is not None:
+        validate_accounting_period(year, month)
+    elif month is not None and not 1 <= month <= 12:
+        raise HTTPException(422, "Mes inválido")
+    conditions, args = [], []
+    if year is not None and month is not None:
+        conditions.append("substr(trip_date,1,7)=?")
+        args.append(f"{year:04d}-{month:02d}")
+    elif year is not None:
+        conditions.append("substr(trip_date,1,4)=?")
+        args.append(f"{year:04d}")
+    elif month is not None:
+        conditions.append("substr(trip_date,6,2)=?")
+        args.append(f"{month:02d}")
+    for column, value in (("driver_id", driver), ("vehicle_id", vehicle)):
+        if value is None:
+            continue
+        if value == "unassigned":
+            conditions.append(column+" IS NULL")
+        elif re.fullmatch(r"[0-9]{1,10}", value) and 0 < int(value) <= 2147483647:
+            conditions.append(column+"=?")
+            args.append(int(value))
+        else:
+            raise HTTPException(422, "Identificador de conductor o vehículo inválido")
+    if payment_status is not None:
+        if payment_status not in ("Pendiente", "Parcial", "Pagado", "Liquidado"):
+            raise HTTPException(422, "Estado de cobro inválido")
+        conditions.append("payment_status=?")
+        args.append(payment_status)
+    if operational_status is not None:
+        if operational_status not in ("Activo", "Anulado"):
+            raise HTTPException(422, "Estado operativo inválido")
+        conditions.append("operational_status=?")
+        args.append(operational_status)
+    return (" WHERE " + " AND ".join(conditions) if conditions else ""), args
+
+
 @app.get("/api/trips")
-def trips():
+def trips(year: int | None = None, month: int | None = None,
+          driver: str | None = None, vehicle: str | None = None,
+          payment_status: str | None = None, operational_status: str | None = None):
+    where, params = receivable_scope(year, month, driver, vehicle, payment_status, operational_status)
     with db() as conn:
-        rows = conn.execute(
-            """SELECT t.*, d.name driver_name, v.name vehicle_name, v.plate vehicle_plate,
-                      CASE WHEN COALESCE(t.collection_closed, FALSE) THEN 'Liquidado'
-                           WHEN COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.trip_id=t.id),0) >= t.freight
-                           THEN 'Pagado'
-                           WHEN COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.trip_id=t.id),0) > 0
-                           THEN 'Parcial' ELSE 'Pendiente' END payment_status
-               FROM trips t LEFT JOIN drivers d ON d.id=t.driver_id
-               LEFT JOIN vehicles v ON v.id=t.vehicle_id ORDER BY t.trip_date DESC, t.id DESC"""
-        )
+        rows = conn.execute(TRIP_BALANCES_SQL +
+            "SELECT * FROM trip_balances" + where + " ORDER BY trip_date DESC,id DESC", params)
         return [dict(r) for r in rows]
+
+
+@app.get("/api/receivables/summary")
+def receivable_summary(year: int, driver: str | None = None, vehicle: str | None = None):
+    """Current pending, grouped by departure month; not historical close."""
+    where, params = receivable_scope(year=year, driver=driver, vehicle=vehicle)
+    with db() as conn:
+        rows = conn.execute(TRIP_BALANCES_SQL + """
+            SELECT substr(trip_date,6,2) AS month, SUM(pending) AS pending
+            FROM trip_balances""" + where + " GROUP BY substr(trip_date,6,2)", params).fetchall()
+    # Sum monthly aggregates, at most twelve values; no per-trip Python scans.
+    by_month = {str(m).zfill(2): 0 for m in range(1,13)}
+    for row in rows:
+        if row["month"] in by_month:
+            by_month[row["month"]] = row["pending"]
+    return {"year": year, "driver": driver, "vehicle": vehicle,
+            "pending": sum(row["pending"] for row in rows), "months": by_month}
 
 
 @app.post("/api/trips", status_code=201)
@@ -670,17 +755,16 @@ def update_trip(trip_id: str, item: TripIn):
     if item.operational_status not in ("Activo", "Anulado"):
         raise HTTPException(422, "operational_status debe ser Activo o Anulado")
     with db() as conn:
-        current = conn.execute("SELECT collection_closed FROM trips WHERE id=?", (trip_id,)).fetchone()
-        if not current:
-            raise HTTPException(404, "El viaje no existe")
-        collection_closed = item.collection_closed if item.collection_closed is not None else current["collection_closed"]
-        cur = conn.execute(
-            """UPDATE trips SET trip_date=?, origin=?, destination=?, client=?, driver_id=?,
-               vehicle_id=?, freight=?, trip_expenses=?, notes=?, operational_status=?, collection_closed=? WHERE id=?""",
-            (item.trip_date.isoformat(), item.origin, item.destination, item.client,
-             item.driver_id, item.vehicle_id, item.freight, item.trip_expenses, item.notes, item.operational_status,
-             collection_closed, trip_id),
-        )
+        fields = """UPDATE trips SET trip_date=?, origin=?, destination=?, client=?, driver_id=?,
+                    vehicle_id=?, freight=?, trip_expenses=?, notes=?, operational_status=?"""
+        values = (item.trip_date.isoformat(), item.origin, item.destination, item.client,
+                  item.driver_id, item.vehicle_id, item.freight, item.trip_expenses, item.notes, item.operational_status)
+        # A routine edit omitting the flag must not overwrite a concurrent close/reopen.
+        # Preserve support for callers that explicitly set the collection flag.
+        if item.collection_closed is not None:
+            fields += ", collection_closed=?"
+            values += (item.collection_closed,)
+        cur = conn.execute(fields + " WHERE id=?", values + (trip_id,))
         if cur.rowcount == 0:
             raise HTTPException(404, "El viaje no existe")
     return item
@@ -853,14 +937,12 @@ def monthly_report(year: int, month: int):
     prefix = f"{year:04d}-{month:02d}"
     with db() as conn:
         trips = [dict(r) for r in conn.execute(
-            """SELECT t.*,
-                      CASE WHEN COALESCE(t.collection_closed, FALSE) THEN 'Liquidado'
-                           WHEN COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.trip_id=t.id),0) >= t.freight
-                           THEN 'Pagado'
-                           WHEN COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.trip_id=t.id),0) > 0
-                           THEN 'Parcial' ELSE 'Pendiente' END payment_status
-               FROM trips t WHERE substr(t.trip_date,1,7)=?""", (prefix,)
+            TRIP_BALANCES_SQL + "SELECT *, SUM(pending) OVER () AS period_pending FROM trip_balances WHERE substr(trip_date,1,7)=?", (prefix,)
         )]
+        # Same canonical trip balances as /api/trips, never month-only payments.
+        pending = trips[0]["period_pending"] if trips else 0
+        for t in trips:
+            t.pop("period_pending")
         payments = [dict(r) for r in conn.execute("SELECT * FROM payments WHERE substr(payment_date,1,7)=?", (prefix,))]
         expenses = [dict(r) for r in conn.execute("SELECT * FROM expenses WHERE substr(expense_date,1,7)=?", (prefix,))]
         salary = conn.execute(
@@ -872,6 +954,7 @@ def monthly_report(year: int, month: int):
     return {
         "year": year,
         "month": month,
+        "pending": pending,
         "trips": [
             {**t, "date": t.pop("trip_date"), "tripExpenses": t.pop("trip_expenses")}
             for t in trips
